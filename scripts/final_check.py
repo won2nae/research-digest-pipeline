@@ -21,11 +21,15 @@ from summarize import CATEGORY_LABELS
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def check_and_fix(path: Path) -> bool:
+def check_and_fix(path: Path, dedupe: bool = True) -> bool:
+    """dedupe=False: 중복 섹션·문장 제거는 건너뛰고 반복 루프 잘라내기만 한다.
+    DART 분석·뉴스 요약은 Claude가 회사·뉴스마다 같은 서식으로 쓰는 글이라
+    서식 문장이 원래 반복되고, 중복 제거를 걸면 멀쩡한 회사 섹션이 빠진다
+    (output/2026-11-10 dart_analysis.md 한국콜마, 2026-12-05 확인)."""
     if not path.exists():
         return False
     text = path.read_text(encoding="utf-8")
-    fixed = trim_runaway_repetition(text)
+    fixed = trim_runaway_repetition(text, dedupe=dedupe)
     if fixed == text:
         return False
     path.write_text(fixed, encoding="utf-8")
@@ -37,7 +41,9 @@ def rebuild_digest(today: str, out_dir: Path) -> None:
     """카테고리 .md 중 하나라도 고쳐졌으면, summarize.py와 같은 템플릿으로
     digest_{today}.md를 다시 조립한다 (digest 자체를 따로 자르면 문제와 무관한
     뒤쪽 카테고리까지 같이 날아가니, 항상 카테고리 파일에서 재조립)."""
-    shock_path = out_dir / "macro_shocks.md"
+    # 충격 지표는 output/이 아니라 data/<날짜>/에 있다 (summarize.load_shock_summary와 같은 위치).
+    # 처음엔 out_dir에서 찾아서, 재조립된 digest마다 충격 지표 섹션이 통째로 빠졌다 (2026-12-05 발견).
+    shock_path = ROOT / "data" / today / "macro_shocks.md"
     shock_summary = shock_path.read_text(encoding="utf-8") if shock_path.exists() else ""
     parts = [
         (out_dir / f"{label}.md").read_text(encoding="utf-8")
@@ -65,8 +71,8 @@ def main():
     for label in CATEGORY_LABELS:
         if check_and_fix(out_dir / f"{label}.md"):
             category_changed = True
-    check_and_fix(out_dir / "dart_analysis.md")
-    check_and_fix(ROOT / "data" / today / "news_summary.md")
+    check_and_fix(out_dir / "dart_analysis.md", dedupe=False)
+    check_and_fix(ROOT / "data" / today / "news_summary.md", dedupe=False)
 
     if category_changed:
         rebuild_digest(today, out_dir)

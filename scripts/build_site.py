@@ -86,9 +86,37 @@ def synth_shock_block(market: dict) -> str:
     return "## 오늘의 매크로 충격 지표\n\n" + "\n".join(lines) + f"\n\n_{note}_"
 
 
+# 출처 위치·모양이 날마다 다르다: 불릿 끝 "(BBC)", 기울임 "*(BBC)*"/"_(BBC)_",
+# 그리고 제목 바로 뒤 "**제목** (BBC): 본문".
+_NEWS_SOURCE_RE = re.compile(r"\s*[*_]{0,2}\(([^()]*)\)[*_]{0,2}(?=\.?\s*$)")
+_NEWS_SOURCE_AFTER_TITLE_RE = re.compile(r"(\*\*[^*]+\*\*)\s*\(([^()]*)\)(?=\s*:)")
+# 단위는 숫자 바로 뒤에 붙었을 때만 수치로 본다 — 그냥 글자로 보면 "조선일보"의 "조",
+# "산업통상자원부"의 "원"까지 걸려서 출처를 못 지운다.
+# 부호는 괄호 맨 앞이나 공백 뒤에 올 때만 — "2026-11-25" 같은 날짜의 "-"를 마이너스로 오인하지 않게.
+_NUMERIC_PAREN_RE = re.compile(r"%|(?:^|\s)[+\-−]\s*\d|\d\s*(?:bp|원|달러|포인트|억|조|만|배|명|건|엔)")
+
+
+def strip_news_sources(md: str) -> str:
+    """뉴스 요약 불릿 끝의 출처 괄호 "(BBC, Reuters)"를 사이트 표시용으로만 뺀다.
+    원본 news_summary.md에는 출처를 그대로 남겨 사실 확인에 쓴다. "(-5.01%)"처럼
+    수치 단위·부호가 든 괄호는 본문 수치라 건드리지 않는다. 숫자 유무로만 거르면
+    "(France24)", "(163.com)", "(Reuters, 11/13)" 같은 출처를 놓친다."""
+    lines = []
+    for line in md.split("\n"):
+        if line.lstrip().startswith("- "):
+            m = _NEWS_SOURCE_RE.search(line)
+            if m and not _NUMERIC_PAREN_RE.search(m.group(1)):
+                line = line[:m.start()] + line[m.end():]
+            m = _NEWS_SOURCE_AFTER_TITLE_RE.search(line)
+            if m and not _NUMERIC_PAREN_RE.search(m.group(2)):
+                line = line[:m.start()] + m.group(1) + line[m.end():]
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def load_news(date: str) -> str:
     path = DATA_DIR / date / "news_summary.md"
-    return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+    return strip_news_sources(path.read_text(encoding="utf-8").strip()) if path.exists() else ""
 
 
 def load_digest(date: str) -> dict | None:

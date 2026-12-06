@@ -23,11 +23,12 @@ CATEGORY_LABELS = {
     "strategy": "투자전략",
 }
 
-# 매크로/채권은 지표·수치 중심이라 일관성이 중요해 temperature를 낮게,
 # 섹터/투자전략은 여러 리포트를 엮어 해석하는 서술이라 조금 더 높게 둔다.
+# 매크로/채권은 2026-11-01에 0.5로 낮췄다가 0.6으로 되돌림 — temperature가 낮을수록
+# 반복 루프에 잘 빠지고, 0.5로 낮춘 뒤 리포트가 반토막 나는 증상이 함께 나왔다.
 CATEGORY_TEMPERATURE = {
-    "macro": 0.5,
-    "bond": 0.5,
+    "macro": 0.6,
+    "bond": 0.6,
     "sector": 0.65,
     "strategy": 0.65,
 }
@@ -142,6 +143,7 @@ def generate(prompt: str, category: str) -> str:
     return ask_local(
         prompt, model_name=LOCAL_MODEL, max_new_tokens=8192, repetition_penalty=1.2,
         adapter_group=CATEGORY_TO_GROUP.get(category),
+        use_adapter=category in CATEGORY_TO_GROUP,
         temperature=CATEGORY_TEMPERATURE.get(category, 0.6),
     )
 

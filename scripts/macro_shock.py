@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 INDICATOR_CODES = [
     "KOSPI", "KOSDAQ", "FX_USDKRW", "CLcv1", "GCcv1", "SIcv1", "HGcv1", "NGcv1",
-    "US10YT=RR", "KR10YT=RR", "DE10YT=RR", "JP10YT=RR", "GB10YT=RR", "CN10YT=RR",
+    "US5YT=RR", "US10YT=RR", "US30YT=RR",
+    "KR10YT=RR", "DE10YT=RR", "JP10YT=RR", "GB10YT=RR", "CN10YT=RR",
     ".DJI", ".INX", ".IXIC",
 ]
 
@@ -38,7 +39,9 @@ THRESHOLDS = {
     "SIcv1":      {"label": "국제 은",       "type": "pct", "value": 4.0},
     "HGcv1":      {"label": "구리",         "type": "pct", "value": 3.0},
     "NGcv1":      {"label": "천연가스",      "type": "pct", "value": 5.0},
+    "US5YT=RR":   {"label": "미국 5년 국채금리",  "type": "bp",  "value": 10.0},
     "US10YT=RR":  {"label": "미국 10년 국채금리", "type": "bp",  "value": 10.0},
+    "US30YT=RR":  {"label": "미국 30년 국채금리", "type": "bp",  "value": 10.0},
     "KR10YT=RR":  {"label": "한국 10년 국채금리", "type": "bp",  "value": 8.0},
     "DE10YT=RR":  {"label": "독일 10년 국채금리", "type": "bp",  "value": 10.0},
     "JP10YT=RR":  {"label": "일본 10년 국채금리", "type": "bp",  "value": 5.0},
